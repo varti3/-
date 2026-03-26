@@ -1,0 +1,389 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>8086 Microprocessor Quiz</title>
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;900&family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0a0e1a;
+    --surface: #111827;
+    --surface2: #1a2236;
+    --border: #1e3a5f;
+    --accent: #00d4ff;
+    --accent2: #7c3aed;
+    --green: #10b981;
+    --red: #ef4444;
+    --text: #e2e8f0;
+    --muted: #64748b;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: 'Cairo', sans-serif;
+    background: var(--bg); color: var(--text); min-height: 100vh;
+    background-image: radial-gradient(ellipse at 20% 50%, rgba(0,212,255,0.05) 0%, transparent 50%), radial-gradient(ellipse at 80% 20%, rgba(124,58,237,0.07) 0%, transparent 50%);
+  }
+  header { text-align: center; padding: 40px 20px 20px; border-bottom: 1px solid var(--border); background: linear-gradient(180deg, rgba(0,212,255,0.04) 0%, transparent 100%); }
+  .chip-label { display: inline-block; font-family: 'JetBrains Mono', monospace; font-size: 11px; letter-spacing: 3px; color: var(--accent); background: rgba(0,212,255,0.1); border: 1px solid rgba(0,212,255,0.3); padding: 4px 14px; border-radius: 20px; margin-bottom: 14px; text-transform: uppercase; }
+  h1 { font-size: clamp(22px, 5vw, 38px); font-weight: 900; background: linear-gradient(135deg, #e2e8f0 30%, #00d4ff 100%); -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text; line-height: 1.2; }
+  .subtitle { color: var(--muted); margin-top: 8px; font-size: 14px; }
+  .stats-bar { display: flex; justify-content: center; gap: 24px; padding: 14px 20px; background: var(--surface); border-bottom: 1px solid var(--border); flex-wrap: wrap; }
+  .stat { display: flex; align-items: center; gap: 8px; font-size: 14px; }
+  .stat-dot { width: 10px; height: 10px; border-radius: 50%; }
+  .stat-dot.total { background: var(--accent); }
+  .stat-dot.correct { background: var(--green); }
+  .stat-dot.wrong { background: var(--red); }
+  .stat-dot.remaining { background: var(--muted); }
+  .stat-val { font-weight: 700; font-family: 'JetBrains Mono', monospace; color: var(--accent); }
+  .progress-wrap { padding: 0 20px; max-width: 860px; margin: 20px auto 0; }
+  .progress-info { display: flex; justify-content: space-between; font-size: 13px; color: var(--muted); margin-bottom: 8px; }
+  .progress-bar { height: 6px; background: var(--surface2); border-radius: 10px; overflow: hidden; }
+  .progress-fill { height: 100%; background: linear-gradient(90deg, var(--accent2), var(--accent)); border-radius: 10px; transition: width 0.4s ease; }
+  main { max-width: 860px; margin: 24px auto; padding: 0 16px 60px; }
+  .question-card { background: var(--surface); border: 1px solid var(--border); border-radius: 16px; padding: 32px; margin-bottom: 20px; transition: border-color 0.3s; animation: slideIn 0.3s ease; }
+  @keyframes slideIn { from { opacity: 0; transform: translateY(16px); } to { opacity: 1; transform: translateY(0); } }
+  .question-card.answered-correct { border-color: var(--green); }
+  .question-card.answered-wrong { border-color: var(--red); }
+  .q-number { font-family: 'JetBrains Mono', monospace; font-size: 12px; color: var(--muted); margin-bottom: 12px; letter-spacing: 1px; }
+  .q-text { font-size: 17px; font-weight: 700; line-height: 1.7; color: var(--text); margin-bottom: 24px; }
+  .options { display: flex; flex-direction: column; gap: 10px; }
+  .option-btn { display: flex; align-items: center; gap: 14px; padding: 14px 18px; background: var(--surface2); border: 1.5px solid var(--border); border-radius: 10px; cursor: pointer; text-align: left; transition: all 0.2s; font-family: 'Cairo', sans-serif; font-size: 15px; color: var(--text); width: 100%; }
+  .option-btn:hover:not(:disabled) { border-color: var(--accent); background: rgba(0,212,255,0.07); transform: translateX(3px); }
+  .option-btn:disabled { cursor: default; }
+  .option-btn.correct { border-color: var(--green); background: rgba(16,185,129,0.12); color: #6ee7b7; }
+  .option-btn.wrong { border-color: var(--red); background: rgba(239,68,68,0.1); color: #fca5a5; }
+  .option-btn.reveal-correct { border-color: var(--green); background: rgba(16,185,129,0.08); animation: pulse-green 0.6s ease; }
+  @keyframes pulse-green { 0%,100% { box-shadow: none; } 50% { box-shadow: 0 0 20px rgba(16,185,129,0.4); } }
+  .option-letter { display: flex; align-items: center; justify-content: center; width: 30px; height: 30px; border-radius: 8px; background: var(--border); font-family: 'JetBrains Mono', monospace; font-weight: 700; font-size: 13px; flex-shrink: 0; transition: all 0.2s; color: var(--muted); }
+  .option-btn.correct .option-letter { background: var(--green); color: white; }
+  .option-btn.wrong .option-letter { background: var(--red); color: white; }
+  .option-btn.reveal-correct .option-letter { background: var(--green); color: white; }
+  .feedback { margin-top: 16px; padding: 12px 16px; border-radius: 8px; font-size: 14px; font-weight: 600; display: none; align-items: center; gap: 10px; }
+  .feedback.show { display: flex; animation: fadeIn 0.3s ease; }
+  @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+  .feedback.correct-fb { background: rgba(16,185,129,0.12); border: 1px solid rgba(16,185,129,0.3); color: #6ee7b7; }
+  .feedback.wrong-fb { background: rgba(239,68,68,0.1); border: 1px solid rgba(239,68,68,0.3); color: #fca5a5; }
+  .nav-btns { display: flex; justify-content: center; gap: 12px; margin-top: 24px; flex-wrap: wrap; }
+  .btn { padding: 12px 28px; border-radius: 10px; font-family: 'Cairo', sans-serif; font-weight: 700; font-size: 15px; cursor: pointer; border: none; transition: all 0.2s; }
+  .btn-primary { background: linear-gradient(135deg, var(--accent2), var(--accent)); color: white; }
+  .btn-primary:hover { transform: translateY(-2px); box-shadow: 0 8px 25px rgba(0,212,255,0.25); }
+  .btn-outline { background: transparent; border: 1.5px solid var(--border); color: var(--muted); }
+  .btn-outline:hover { border-color: var(--accent); color: var(--accent); }
+  #results-screen { display: none; text-align: center; padding: 40px 20px; animation: slideIn 0.5s ease; }
+  .score-circle { width: 160px; height: 160px; border-radius: 50%; border: 6px solid var(--border); display: flex; flex-direction: column; align-items: center; justify-content: center; margin: 0 auto 30px; position: relative; }
+  .score-circle::before { content: ''; position: absolute; inset: -6px; border-radius: 50%; background: conic-gradient(var(--green) var(--pct), var(--surface2) 0); z-index: -1; }
+  .score-circle::after { content: ''; position: absolute; inset: 0; border-radius: 50%; background: var(--surface); }
+  .score-num { font-family: 'JetBrains Mono', monospace; font-size: 36px; font-weight: 700; color: var(--green); position: relative; z-index: 1; }
+  .score-label { font-size: 13px; color: var(--muted); position: relative; z-index: 1; }
+  .result-title { font-size: 28px; font-weight: 900; margin-bottom: 8px; }
+  .result-stats { display: flex; justify-content: center; gap: 30px; margin: 24px 0; flex-wrap: wrap; }
+  .r-stat { display: flex; flex-direction: column; align-items: center; gap: 4px; }
+  .r-stat-num { font-family: 'JetBrains Mono', monospace; font-size: 32px; font-weight: 700; }
+  .r-stat-num.g { color: var(--green); }
+  .r-stat-num.r { color: var(--red); }
+  .r-stat-label { font-size: 13px; color: var(--muted); }
+  .q-grid { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; margin-bottom: 28px; max-width: 700px; margin-left: auto; margin-right: auto; }
+  .q-dot { width: 32px; height: 32px; border-radius: 6px; border: 1.5px solid var(--border); background: var(--surface2); font-family: 'JetBrains Mono', monospace; font-size: 11px; color: var(--muted); display: flex; align-items: center; justify-content: center; cursor: pointer; transition: all 0.2s; }
+  .q-dot:hover { border-color: var(--accent); }
+  .q-dot.current { border-color: var(--accent); background: rgba(0,212,255,0.15); color: var(--accent); }
+  .q-dot.done-correct { background: rgba(16,185,129,0.2); border-color: var(--green); color: var(--green); }
+  .q-dot.done-wrong { background: rgba(239,68,68,0.15); border-color: var(--red); color: var(--red); }
+  .mode-tabs { display: flex; justify-content: center; gap: 10px; padding: 16px; flex-wrap: wrap; }
+  .tab { padding: 8px 20px; border-radius: 8px; border: 1.5px solid var(--border); background: transparent; color: var(--muted); font-family: 'Cairo', sans-serif; font-size: 14px; cursor: pointer; transition: all 0.2s; }
+  .tab.active { border-color: var(--accent); background: rgba(0,212,255,0.1); color: var(--accent); }
+  @media (max-width: 600px) { .question-card { padding: 20px 16px; } .q-text { font-size: 15px; } .option-btn { font-size: 14px; padding: 12px 14px; } }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="chip-label">Intel 8086 Microprocessor</div>
+  <h1>8086 MCQ Quiz</h1>
+  <p class="subtitle">Choose the correct answer — wrong answers will reveal the correct one</p>
+</header>
+
+<div class="mode-tabs">
+  <button class="tab active" id="tab-all" onclick="setMode('all')">All Questions (100)</button>
+  <button class="tab" id="tab-random" onclick="setMode('random')">Random (20 Questions)</button>
+</div>
+
+<div class="stats-bar">
+  <div class="stat"><div class="stat-dot total"></div><span>Total:</span><span class="stat-val" id="s-total">0</span></div>
+  <div class="stat"><div class="stat-dot correct"></div><span>Correct:</span><span class="stat-val" id="s-correct" style="color:var(--green)">0</span></div>
+  <div class="stat"><div class="stat-dot wrong"></div><span>Wrong:</span><span class="stat-val" id="s-wrong" style="color:var(--red)">0</span></div>
+  <div class="stat"><div class="stat-dot remaining"></div><span>Remaining:</span><span class="stat-val" id="s-remaining">0</span></div>
+</div>
+
+<div class="progress-wrap">
+  <div class="progress-info"><span id="prog-text">Question 1 of 100</span><span id="prog-pct">0%</span></div>
+  <div class="progress-bar"><div class="progress-fill" id="prog-fill" style="width:0%"></div></div>
+</div>
+
+<main>
+  <div class="q-grid" id="q-grid"></div>
+
+  <div id="quiz-screen">
+    <div class="question-card" id="q-card">
+      <div class="q-number" id="q-num">Question 1</div>
+      <div class="q-text" id="q-text"></div>
+      <div class="options" id="options"></div>
+      <div class="feedback" id="feedback"></div>
+    </div>
+    <div class="nav-btns">
+      <button class="btn btn-outline" id="btn-prev" onclick="navigate(-1)">← Previous</button>
+      <button class="btn btn-primary" id="btn-next">Next →</button>
+      <button class="btn btn-outline" onclick="restartQuiz()">🔄 Restart</button>
+    </div>
+  </div>
+
+  <div id="results-screen">
+    <div class="score-circle" id="score-circle">
+      <div class="score-num" id="res-pct">0%</div>
+      <div class="score-label">Score</div>
+    </div>
+    <div class="result-title" id="res-title">Well done!</div>
+    <div class="result-stats">
+      <div class="r-stat"><div class="r-stat-num g" id="res-correct">0</div><div class="r-stat-label">Correct</div></div>
+      <div class="r-stat"><div class="r-stat-num r" id="res-wrong">0</div><div class="r-stat-label">Wrong</div></div>
+    </div>
+    <button class="btn btn-primary" onclick="restartQuiz()">🔄 Try Again</button>
+    <button class="btn btn-outline" style="margin-left:10px" onclick="reviewAnswers()">📋 Review Answers</button>
+  </div>
+</main>
+
+<script>
+const ALL_QUESTIONS = [
+  {q:"The 8086 microprocessor has an addressable memory space of:", opts:["64 KB","128 KB","256 KB","512 KB","1 MB"], ans:4},
+  {q:"A segment in 8086 memory consists of:", opts:["32 KB","64 KB","128 KB","256 KB","1 MB"], ans:1},
+  {q:"The physical address in 8086 is generated by:", opts:["Segment × 2 + Offset","Segment + Offset","Segment × 4 + Offset","Segment × 10H + Offset","Offset × 10H + Segment"], ans:3},
+  {q:"Which register holds the offset for the Code Segment?", opts:["SP","BP","IP","DI","BX"], ans:2},
+  {q:"The segment register used normally with data memory is:", opts:["CS","DS","SS","ES","IP"], ans:1},
+  {q:"Immediate addressing mode means:", opts:["Operand is in memory","Operand is in I/O port","Operand is constant inside instruction","Operand is in stack","Operand is in segment register"], ans:2},
+  {q:"In register addressing mode, the operand is located in:", opts:["Memory","Stack","I/O port","CPU register","ROM only"], ans:3},
+  {q:"The logical address consists of:", opts:["Base only","Offset only","Segment only","Segment and Offset","Physical only"], ans:3},
+  {q:"If DS = 1000H and offset = 2000H, the physical address equals:", opts:["12000H","10000H","20000H","30000H","10200H"], ans:0},
+  {q:"Which register is used with Stack Segment (SS) by default?", opts:["BX","SI","BP","DI","AX"], ans:2},
+  {q:"In direct addressing mode, the effective address is:", opts:["Stored in BX","Coded directly in instruction","Stored in SP","Multiplied by 4","Always zero"], ans:1},
+  {q:"Which registers can be used for register indirect addressing?", opts:["AX, CX","BX, BP, SI, DI","CS, DS","IP only","SP only"], ans:1},
+  {q:"The displacement in based addressing mode can be:", opts:["4-bit only","8-bit only","16-bit only","8-bit or 16-bit","32-bit"], ans:3},
+  {q:"In based indexed addressing mode, the physical address equals:", opts:["Segment + Base + Index + Displacement","Base + Index","Segment × 2","Offset only","Index only"], ans:0},
+  {q:"If CS = 0400H and IP = 0056H, logical address is:", opts:["0400:0056","0056:0400","0456:0000","0400:0400","0056:0056"], ans:0},
+  {q:"The maximum offset value inside a segment is:", opts:["0000H","7FFFH","FFFFH","10000H","FFF0H"], ans:2},
+  {q:"String destination addressing uses:", opts:["BX","DI with ES","BP with SS","IP with CS","SP only"], ans:1},
+  {q:"64 KB equals:", opts:["64000 bytes","65536 bytes","60000 bytes","65000 bytes","66000 bytes"], ans:1},
+  {q:"MOV AL, 7 represents:", opts:["Direct addressing","Register indirect","Immediate addressing","Based addressing","Indexed addressing"], ans:2},
+  {q:"The 20-bit physical address is generated by:", opts:["BIU","ALU","EU","CU","RAM"], ans:0},
+  {q:"In the 8086 microprocessor, a misaligned word occurs when:", opts:["A word starts at an even address","A word starts at an odd address","The word is stored in the same memory bank","Both bytes are in the low bank","Both bytes are in the high bank"], ans:1},
+  {q:"The signal used to enable the high memory bank in 8086 is:", opts:["RD","WR","ALE","BHE","HOLD"], ans:3},
+  {q:"The starting offset of any segment is:", opts:["0000H","FFFFH","1000H","1111H","0100H"], ans:0},
+  {q:"Based addressing mode uses which registers as base?", opts:["AX, CX","SI, DI","BX, BP","SP only","IP only"], ans:2},
+  {q:"The instruction MOV [BX+DI+2080H], CL uses:", opts:["Immediate mode","Register mode","Direct mode","Based indexed with displacement","Stack mode"], ans:3},
+  {q:"During the first bus cycle, which data bus lines carry the odd byte?", opts:["D0–D7","D8–D15","D0–D15","A0–A15","AD0–AD7"], ans:1},
+  {q:"The 8086 microprocessor is classified as a:", opts:["8-bit processor","16-bit processor","32-bit processor","64-bit processor","4-bit processor"], ans:1},
+  {q:"The maximum memory that 8086 can address is:", opts:["64 KB","128 KB","256 KB","1 MB","4 GB"], ans:3},
+  {q:"The address bus size of the 8086 is:", opts:["8-bit","16-bit","18-bit","20-bit","32-bit"], ans:3},
+  {q:"The 8086 can support up to how many I/O ports?", opts:["256","1K","8K","32K","64K"], ans:4},
+  {q:"The 8086 operates in which two modes?", opts:["User and Kernel","Real and Protected","Minimum and Maximum","Master and Slave","Input and Output"], ans:2},
+  {q:"The 8086 architecture is divided into:", opts:["ALU and Control Unit","BIU and EU","Memory and I/O","Stack and Heap","ROM and RAM"], ans:1},
+  {q:"The instruction queue in 8086 can store up to:", opts:["2 bytes","4 bytes","6 bytes","8 bytes","10 bytes"], ans:2},
+  {q:"The main purpose of the instruction queue is to:", opts:["Increase memory size","Store data permanently","Implement pipelining","Reduce power consumption","Store flags"], ans:2},
+  {q:"The physical address in 8086 is generated by:", opts:["ALU","EU","Stack Pointer","BIU","Flag Register"], ans:3},
+  {q:"When a jump instruction is executed, the BIU will:", opts:["Halt execution","Reset the instruction queue","Disable interrupts","Clear flags","Stop pipelining permanently"], ans:1},
+  {q:"Which of the following is known as the Accumulator register?", opts:["BX","CX","DX","AX","SP"], ans:3},
+  {q:"Which register is primarily used as a loop counter?", opts:["AX","BX","CX","DX","SI"], ans:2},
+  {q:"The Stack Pointer (SP) is associated with which segment register?", opts:["CS","DS","ES","SS","IP"], ans:3},
+  {q:"In string operations, SI is associated with:", opts:["CS","DS","SS","ES","IP"], ans:1},
+  {q:"The Flag register in 8086 contains how many active flags?", opts:["6","7","8","9","16"], ans:3},
+  {q:"Which flag is set when the result of an operation is zero?", opts:["CF","OF","ZF","SF","PF"], ans:2},
+  {q:"The Carry Flag (CF) is set when:", opts:["Result is negative","Result is zero","There is a carry out of MSB","Parity is even","Overflow occurs only"], ans:2},
+  {q:"The Direction Flag (DF) controls:", opts:["Interrupt handling","Arithmetic overflow","String auto increment/decrement","Parity checking","Stack operations"], ans:2},
+  {q:"Each segment in 8086 has a maximum size of:", opts:["16 KB","32 KB","64 KB","128 KB","1 MB"], ans:2},
+  {q:"The physical address is calculated as:", opts:["Segment + Offset","Segment × 10H + Offset","Segment × 16 + Offset","Segment ÷ Offset","Offset × 16"], ans:2},
+  {q:"If CS = 2000H and IP = 1000H, the physical address is:", opts:["21000H","30000H","210000H","20000H","10000H"], ans:0},
+  {q:"A word is aligned when its least significant byte is stored at:", opts:["Odd address","Even address","Multiple of 3","High bank only","Low bank only"], ans:1},
+  {q:"A misaligned word in 8086 requires:", opts:["1 bus cycle","2 bus cycles","3 bus cycles","4 bus cycles","No bus cycle"], ans:1},
+  {q:"In 8086 memory banking, the high bank is enabled when:", opts:["A0 = 0","BHE = 1","BHE = 0","A1 = 1","CF = 1"], ans:2},
+  {q:"The program that translates assembly language into machine language is called:", opts:["Compiler","Interpreter","Loader","Assembler","Linker"], ans:3},
+  {q:"A microprocessor is a __________ chip integrating all the functions of the CPU.", opts:["multiple","single","double","triple","four"], ans:1},
+  {q:"The microprocessor is the __________ of the computer and performs all computational tasks.", opts:["main","simple","important","heart","sub system"], ans:3},
+  {q:"The purpose of the microprocessor is to control __________.", opts:["keyboard","switches","processing","tasks","memory"], ans:4},
+  {q:"The microprocessor can read/write 16-bit data from or to:", opts:["processor","I/O device","memory","register","segments"], ans:2},
+  {q:"In 8086 microprocessor, the address bus is __ bit wide.", opts:["12 bit","10 bit","16 bit","20 bit","32 bit"], ans:3},
+  {q:"The work of EU is:", opts:["encoding","decoding","processing","calculations","store"], ans:1},
+  {q:"The 16-bit flag register of 8086 is responsible for indicating:", opts:["the result of division","the condition of memory","the result of addition","the result of subtraction","the condition of the ALU operation result"], ans:4},
+  {q:"The CF is known as:", opts:["constant flag","condition flag","common flag","single flag","carry flag"], ans:4},
+  {q:"The SF is called:", opts:["service flag","sign flag","single flag","condition flag","safe flag"], ans:1},
+  {q:"The OF is called as:", opts:["one flag","overdue flag","overflow flag","over flag","optimum flag"], ans:2},
+  {q:"Even though the 8086 has a 1MB address space, the memory is partitioned into:", opts:["8 Kbyte segments","32 Kbyte segments","16 Kbyte segments","64 Kbyte segments","4 Kbyte segments"], ans:3},
+  {q:"Physical address for 8086 μP is __ bits, which is a combination of base and offset address.", opts:["8 bits","16 bits","20 bits","32 bits","64 bits"], ans:2},
+  {q:"How many segment registers are present in the 8086 microprocessor?", opts:["2","4 (CS, DS, SS, ES)","6","8","16"], ans:1},
+  {q:"What is the formula for calculating the 20-bit physical address?", opts:["Segment + offset","Segment × offset","Segment × 100H + offset","Segment × 1000 + offset","Segment × 10H + offset"], ans:4},
+  {q:"The instruction MOV AX, 0005 belongs to the __ mode.", opts:["register","direct","immediate","register relative","none of all"], ans:2},
+  {q:"The instruction MOV AX, 1234H is an example of:", opts:["register addressing mode","direct addressing mode","immediate addressing mode","based indexed addressing mode","none of them"], ans:2},
+  {q:"The instruction MOV AX, [2500H] is an example of:", opts:["immediate addressing mode","direct addressing mode","indirect addressing mode","register addressing mode","none of all"], ans:1},
+  {q:"If the offset of the operand is stored in one of the index registers, then it is:", opts:["based indexed addressing mode","relative based indexed addressing mode","indexed addressing mode","direct addressing","none of the mentioned"], ans:2},
+  {q:"If the logical address is A4FB:4872, the physical address is:", opts:["A9822","A98222","AF822","A4FB2","A98220"], ans:0},
+  {q:"A word is on an __ boundary if its least significant byte is at an even address.", opts:["even address","odd address","no address","odd and even address","none of all"], ans:0},
+  {q:"Data bytes with even addresses 00000, 00002, …, FFFFE are in the __ bank.", opts:["High bank","Low Bank","Middle bank","No Bank","none of all"], ans:1},
+  {q:"If CS = 2500h and IP = 95F3h, the logical address is:", opts:["225F3h","235F3h","245F3h","255F3h","2E5F3h"], ans:4},
+  {q:"Assume DS = 5000h and offset = 1950h, the lower address of the segment is:", opts:["500000h","50h","500h","50000h","5000h"], ans:3},
+  {q:"Assume the physical address is A0123h and CS = A000h, the offset is:", opts:["023h","00003h","00123h","00023h","00103h"], ans:2},
+  {q:"Minimum mode is selected when MN/MX pin is:", opts:["Logic 0","Logic 1","Floating","Grounded","Disabled"], ans:1},
+  {q:"Pipelining in 8086 is achieved by:", opts:["Using two processors","Increasing clock speed","Splitting BIU and EU","Using cache memory","Increasing RAM size"], ans:2},
+  {q:"If a segment register contains 0009H, what is the starting physical address of that segment?", opts:["00090H","00009H","00000H","90000H","09000H"], ans:0},
+  {q:"In the instruction MOV AX, BX, which addressing mode is being used?", opts:["Immediate","Direct","Register Indirect","Register","Based"], ans:3},
+  {q:"Overflow Flag (OF) is set when:", opts:["Carry from MSB","Result too large for destination","Result is zero","Parity is odd","Interrupt occurs"], ans:1},
+  {q:"Carry Flag (CF) is set when:", opts:["Result is negative","Result is zero","Overflow occurs","Carry from MSB occurs","Even parity occurs"], ans:3},
+  {q:"Logical address consists of:", opts:["Base only","Offset only","Segment : Offset","Physical address","32-bit value"], ans:2},
+  {q:"In 8086 memory organization, even addresses are stored in:", opts:["High bank","Low bank","Stack","Code segment","I/O space"], ans:1},
+  {q:"BHE signal enables:", opts:["Low bank","Both banks","High bank","Stack","ALU"], ans:2},
+  {q:"How is the 20-bit physical address generated from a logical address?", opts:["By adding segment and offset","By ORing segment and offset","By shifting offset 4 bits left and adding segment","By shifting segment 4 bits left and adding offset","By multiplying segment by 4 and adding offset"], ans:3},
+  {q:"Given the logical address A4FB:4872, what is the physical address?", opts:["A4FB0 + 4872 = A9822","A4FB + 4872 = ED6D","48720 + A4FB = 52C1B","A4FB0 + 04872 = A9822","A4FB * 10 + 4872 = A9822"], ans:4},
+  {q:"If MOV [SI], AX with DS = 1120H and SI = 2498H, the physical address where AL is stored:", opts:["11200H + 2498H = 13698H","1120H * 16 + 2498H = 13698H","11200H + 2498H = 13698H","1120H + 2498H = 35B8H","All of the above (a, b, c) are equivalent and correct"], ans:4},
+  {q:"In the instruction MOV AL, [3518H] (DS used), which addressing mode?", opts:["Register Indirect","Based","Immediate","Indexed","Direct"], ans:4},
+  {q:"MOV AX, [BX][SI]+12H combines the features of:", opts:["Direct and Register","Based and Indexed","Immediate and Direct","Register Indirect and Direct","Indexed and String"], ans:1},
+  {q:"Which addressing mode is used with string instructions like MOVS (implicitly DS:SI and ES:DI)?", opts:["Based Indexed","Port Addressing","String Addressing","Implied Addressing","Register Indirect"], ans:3},
+  {q:"For I/O operations using IN/OUT instructions, which addressing modes are available?", opts:["Immediate and Direct only","Direct and Register Indirect using DX","Based and Indexed only","Register Indirect and Based only","All memory addressing modes"], ans:1},
+  {q:"If a word (16 bits) is stored starting at an even address like 00002H, it is called:", opts:["A misaligned word","An unaligned word","An aligned word","A double word","A byte"], ans:2},
+  {q:"In 8086's 1MB memory bank, which bank is enabled when BHE = 0 and A0 = 1?", opts:["The low bank (even addresses)","The high bank (odd addresses)","Both banks","Neither bank","The entire memory"], ans:1},
+];
+
+let currentQuestions = [], current = 0, answers = {}, stats = {correct:0,wrong:0}, mode = 'all';
+
+function setMode(m) {
+  mode = m;
+  document.getElementById('tab-all').classList.toggle('active', m === 'all');
+  document.getElementById('tab-random').classList.toggle('active', m === 'random');
+  restartQuiz();
+}
+
+function restartQuiz() {
+  answers = {}; stats = {correct:0,wrong:0}; current = 0;
+  document.getElementById('results-screen').style.display = 'none';
+  document.getElementById('quiz-screen').style.display = 'block';
+  if (mode === 'random') {
+    currentQuestions = [...ALL_QUESTIONS].sort(() => Math.random() - 0.5).slice(0, 20);
+  } else {
+    currentQuestions = [...ALL_QUESTIONS];
+  }
+  buildGrid(); renderQuestion(); updateStats();
+}
+
+function buildGrid() {
+  const grid = document.getElementById('q-grid');
+  grid.innerHTML = '';
+  currentQuestions.forEach((_, i) => {
+    const d = document.createElement('div');
+    d.className = 'q-dot'; d.id = `dot-${i}`; d.textContent = i + 1;
+    d.onclick = () => { current = i; renderQuestion(); };
+    grid.appendChild(d);
+  });
+}
+
+function updateGrid() {
+  currentQuestions.forEach((_, i) => {
+    const d = document.getElementById(`dot-${i}`);
+    if (!d) return;
+    d.className = 'q-dot';
+    if (i === current) d.classList.add('current');
+    else if (answers[i] !== undefined) d.classList.add(answers[i].correct ? 'done-correct' : 'done-wrong');
+  });
+}
+
+function renderQuestion() {
+  const q = currentQuestions[current], total = currentQuestions.length;
+  document.getElementById('q-num').textContent = `Question ${current + 1} of ${total}`;
+  document.getElementById('q-text').textContent = q.q;
+
+  const letters = ['A','B','C','D','E'];
+  const optionsEl = document.getElementById('options');
+  optionsEl.innerHTML = '';
+  q.opts.forEach((opt, i) => {
+    const btn = document.createElement('button');
+    btn.className = 'option-btn';
+    btn.innerHTML = `<span class="option-letter">${letters[i]}</span><span>${opt}</span>`;
+    btn.onclick = () => selectAnswer(i);
+    if (answers[current] !== undefined) {
+      btn.disabled = true;
+      const ua = answers[current].chosen, ca = q.ans;
+      if (i === ca) btn.classList.add(ua === i ? 'correct' : 'reveal-correct');
+      else if (i === ua && ua !== ca) btn.classList.add('wrong');
+    }
+    optionsEl.appendChild(btn);
+  });
+
+  const fb = document.getElementById('feedback'), card = document.getElementById('q-card');
+  fb.className = 'feedback'; card.className = 'question-card';
+  if (answers[current] !== undefined) {
+    fb.classList.add('show');
+    if (answers[current].correct) {
+      fb.classList.add('correct-fb'); fb.innerHTML = '✅ Correct! Well done!'; card.classList.add('answered-correct');
+    } else {
+      fb.classList.add('wrong-fb'); fb.innerHTML = `❌ Wrong! The correct answer is: <strong>${q.opts[q.ans]}</strong>`; card.classList.add('answered-wrong');
+    }
+  }
+
+  const pct = Math.round(((current + 1) / total) * 100);
+  document.getElementById('prog-text').textContent = `Question ${current + 1} of ${total}`;
+  document.getElementById('prog-pct').textContent = `${pct}%`;
+  document.getElementById('prog-fill').style.width = pct + '%';
+  document.getElementById('btn-prev').style.display = current > 0 ? 'inline-flex' : 'none';
+
+  const nextBtn = document.getElementById('btn-next');
+  const answered = Object.keys(answers).length;
+  if (answered === total) {
+    nextBtn.textContent = '🏁 Show Results'; nextBtn.onclick = showResults;
+  } else {
+    nextBtn.textContent = 'Next →'; nextBtn.onclick = () => navigate(1);
+  }
+  updateGrid();
+}
+
+function selectAnswer(chosen) {
+  if (answers[current] !== undefined) return;
+  const isCorrect = chosen === currentQuestions[current].ans;
+  answers[current] = {chosen, correct: isCorrect};
+  if (isCorrect) stats.correct++; else stats.wrong++;
+  updateStats(); renderQuestion();
+  if (isCorrect && current < currentQuestions.length - 1) setTimeout(() => navigate(1), 1200);
+}
+
+function navigate(dir) {
+  const n = current + dir;
+  if (n >= 0 && n < currentQuestions.length) { current = n; renderQuestion(); }
+}
+
+function updateStats() {
+  const total = currentQuestions.length, answered = Object.keys(answers).length;
+  document.getElementById('s-total').textContent = total;
+  document.getElementById('s-correct').textContent = stats.correct;
+  document.getElementById('s-wrong').textContent = stats.wrong;
+  document.getElementById('s-remaining').textContent = total - answered;
+}
+
+function showResults() {
+  document.getElementById('quiz-screen').style.display = 'none';
+  document.getElementById('results-screen').style.display = 'block';
+  const total = currentQuestions.length, pct = Math.round((stats.correct / total) * 100);
+  document.getElementById('res-pct').textContent = pct + '%';
+  document.getElementById('res-correct').textContent = stats.correct;
+  document.getElementById('res-wrong').textContent = stats.wrong;
+  document.getElementById('score-circle').style.setProperty('--pct', `${pct}%`);
+  let title = 'Excellent! 🏆';
+  if (pct < 50) title = 'Keep studying! 📚';
+  else if (pct < 70) title = 'Good effort! Keep it up 💪';
+  else if (pct < 90) title = 'Very good! 🌟';
+  document.getElementById('res-title').textContent = title;
+}
+
+function reviewAnswers() {
+  document.getElementById('results-screen').style.display = 'none';
+  document.getElementById('quiz-screen').style.display = 'block';
+  current = 0; renderQuestion();
+}
+
+restartQuiz();
+</script>
+</body>
+</html>
